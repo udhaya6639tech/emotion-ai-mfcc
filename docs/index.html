@@ -1,0 +1,573 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMOTION AI â€“ Speech Emotion Recognition System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div>
+          <h1 class="brand-title">EMOTION AI</h1>
+          <p class="brand-sub">Speech Recognition</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary Navigation">
+        <button class="nav-item active" data-section="overview">
+          <i class="fa-solid fa-grid-2"></i>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-section="speech-analysis">
+          <i class="fa-solid fa-microphone-lines"></i>
+          <span>Speech Analysis</span>
+        </button>
+        <button class="nav-item" data-section="emotion-detection">
+          <i class="fa-solid fa-heart-pulse"></i>
+          <span>Emotion Detection</span>
+        </button>
+        <button class="nav-item" data-section="mfcc-visualization">
+          <i class="fa-solid fa-chart-area"></i>
+          <span>MFCC Visualization</span>
+        </button>
+        <button class="nav-item" data-section="analysis-history">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>Analysis History</span>
+        </button>
+        <button class="nav-item" data-section="model-performance">
+          <i class="fa-solid fa-gauge-high"></i>
+          <span>Model Performance</span>
+        </button>
+        <button class="nav-item" data-section="about-project">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>About Project</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="model-mini-card">
+          <div class="mini-label">MFCC + ML Pipeline</div>
+          <div class="mini-value" id="sidebarModelLabel">Checking status...</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <!-- Top Navbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h2 class="page-heading" id="pageHeading">Overview</h2>
+            <p class="page-subtitle">AI-Powered Speech Emotion Recognition System</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-pill" id="systemStatusPill">
+            <span class="status-dot"></span>
+            <span id="systemStatusText">Connecting...</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="quickAnalyzeBtn">
+            <i class="fa-solid fa-wave-square"></i>
+            <span>New Analysis</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Setup Banner (shown when model is not trained) -->
+      <div class="setup-banner hidden" id="setupBanner">
+        <div class="setup-banner-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="setup-banner-body">
+          <strong>Model training required â€“ Please configure the RAVDESS dataset.</strong>
+          <span>Download RAVDESS from <a href="https://zenodo.org/records/1188976" target="_blank" rel="noopener">Zenodo (1188976)</a>, extract into <code>emotion-ai/dataset/</code>, and run <code>python train_model.py</code>.</span>
+        </div>
+      </div>
+
+      <main class="content-area">
+        <!-- 1. OVERVIEW -->
+        <section class="section active" id="section-overview">
+          <div class="kpi-grid">
+            <div class="glass-card kpi-card">
+              <div class="kpi-icon blue"><i class="fa-solid fa-waveform-lines"></i></div>
+              <div class="kpi-meta">
+                <span class="kpi-label">Total Audio Analyses</span>
+                <strong class="kpi-value" id="kpiTotalAnalyses">0</strong>
+              </div>
+            </div>
+
+            <div class="glass-card kpi-card">
+              <div class="kpi-icon purple"><i class="fa-solid fa-face-smile"></i></div>
+              <div class="kpi-meta">
+                <span class="kpi-label">Most Detected Emotion</span>
+                <strong class="kpi-value" id="kpiTopEmotion">No data yet</strong>
+              </div>
+            </div>
+
+            <div class="glass-card kpi-card">
+              <div class="kpi-icon pink"><i class="fa-solid fa-clock"></i></div>
+              <div class="kpi-meta">
+                <span class="kpi-label">Latest Analysis</span>
+                <strong class="kpi-value kpi-value-sm" id="kpiLatestAnalysis">None yet</strong>
+              </div>
+            </div>
+
+            <div class="glass-card kpi-card">
+              <div class="kpi-icon emerald"><i class="fa-solid fa-microchip"></i></div>
+              <div class="kpi-meta">
+                <span class="kpi-label">Model Status</span>
+                <strong class="kpi-value kpi-value-sm" id="kpiModelStatus">Checking...</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <div class="glass-card chart-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-chart-pie"></i> Seven-Emotion Distribution</h3>
+                <span class="badge">SQLite Live</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="overviewDistributionChart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-chart-line"></i> Model Performance Summary</h3>
+                <button class="btn btn-ghost btn-xs" data-jump="model-performance">Details</button>
+              </div>
+              <div id="overviewPerfBody" class="perf-summary-body">
+                <p class="muted">Loading model evaluation summary...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-list-ul"></i> Recent Analysis History</h3>
+              <button class="btn btn-ghost btn-xs" data-jump="analysis-history">View All</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Audio File</th>
+                    <th>Emotion</th>
+                    <th>Confidence</th>
+                    <th>Duration</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewRecentBody">
+                  <tr><td colspan="7" class="empty-cell">No analyses recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SPEECH ANALYSIS -->
+        <section class="section" id="section-speech-analysis">
+          <div class="analysis-grid">
+            <!-- A. Upload Audio -->
+            <div class="glass-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-cloud-arrow-up"></i> A. Upload Audio File</h3>
+                <span class="badge">WAV, MP3, OGG, FLAC, WebM</span>
+              </div>
+
+              <div class="drop-zone" id="dropZone">
+                <input type="file" id="audioFileInput" accept=".wav,.mp3,.ogg,.flac,.m4a,.webm,.opus,.aac,audio/*" hidden />
+                <div class="drop-zone-icon"><i class="fa-solid fa-file-audio"></i></div>
+                <p class="drop-title">Drag &amp; drop your speech audio here</p>
+                <p class="drop-sub">or click below to browse from your device (max 25 MB)</p>
+                <button type="button" class="btn btn-secondary" id="browseAudioBtn">
+                  <i class="fa-solid fa-folder-open"></i> Browse Audio File
+                </button>
+              </div>
+
+              <div class="file-preview hidden" id="uploadPreviewCard">
+                <div class="file-meta-row">
+                  <div>
+                    <div class="file-name" id="uploadedFileName">â€”</div>
+                    <div class="file-duration" id="uploadedFileDuration">Duration: â€”</div>
+                  </div>
+                  <span class="badge badge-success">Validated</span>
+                </div>
+                <audio id="uploadAudioPlayer" controls class="audio-player"></audio>
+              </div>
+            </div>
+
+            <!-- B. Microphone Recording -->
+            <div class="glass-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-microphone"></i> B. Live Microphone Recording</h3>
+                <span class="badge" id="recStateBadge">Idle</span>
+              </div>
+
+              <div class="mic-visualizer-box">
+                <canvas id="micWaveformCanvas" width="520" height="110"></canvas>
+                <div class="rec-timer" id="recTimer">00:00</div>
+              </div>
+
+              <div class="mic-controls">
+                <button type="button" class="btn btn-primary" id="startRecBtn">
+                  <i class="fa-solid fa-circle-dot"></i> Start Recording
+                </button>
+                <button type="button" class="btn btn-danger" id="stopRecBtn" disabled>
+                  <i class="fa-solid fa-stop"></i> Stop Recording
+                </button>
+              </div>
+
+              <div class="file-preview hidden" id="micPreviewCard">
+                <div class="file-meta-row">
+                  <div>
+                    <div class="file-name">Recorded Speech Clip</div>
+                    <div class="file-duration" id="micDurationText">Duration: â€”</div>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" id="analyzeMicBtn">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Analyze Recorded Speech
+                  </button>
+                </div>
+                <audio id="micAudioPlayer" controls class="audio-player"></audio>
+              </div>
+            </div>
+          </div>
+
+          <!-- C. Analyze Speech Action Bar -->
+          <div class="glass-card analyze-action-card">
+            <div class="analyze-action-left">
+              <h3>C. Run MFCC &amp; Emotion Recognition</h3>
+              <p class="muted" id="analyzeStatusText">
+                Upload an audio file or record from your microphone to extract 368 MFCC, spectral, and energy features.
+              </p>
+            </div>
+            <div class="analyze-action-right">
+              <button type="button" class="btn btn-gradient btn-lg" id="analyzeSpeechBtn" disabled>
+                <i class="fa-solid fa-brain"></i>
+                <span>Analyze Speech</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="processing-overlay hidden" id="processingBanner">
+            <div class="spinner"></div>
+            <div>
+              <strong>Processing Speech Signal...</strong>
+              <p>Applying noise trimming, FFT, Mel filter bank, DCT (MFCC), and trained ML classification.</p>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="analysisErrorBanner">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="analysisErrorText"></span>
+          </div>
+        </section>
+
+        <!-- 3. EMOTION DETECTION -->
+        <section class="section" id="section-emotion-detection">
+          <div id="emotionEmptyState" class="glass-card empty-state-card">
+            <i class="fa-solid fa-heart-pulse empty-icon"></i>
+            <h3>No Emotion Prediction Selected</h3>
+            <p class="muted">Analyze an uploaded or recorded speech clip in the Speech Analysis tab to view real ML prediction results.</p>
+            <button class="btn btn-primary" data-jump="speech-analysis">Go to Speech Analysis</button>
+          </div>
+
+          <div id="emotionResultContainer" class="hidden">
+            <div class="result-top-grid">
+              <div class="glass-card prediction-hero" id="predictionHeroCard">
+                <div class="emotion-badge-circle" id="resultEmotionIconWrap">
+                  <i class="fa-solid fa-face-smile-beam" id="resultEmotionIcon"></i>
+                </div>
+                <div class="prediction-hero-info">
+                  <span class="hero-kicker">Predicted Speech Emotion</span>
+                  <h2 class="hero-emotion" id="resultEmotionName">â€”</h2>
+                  <p class="hero-desc" id="resultEmotionDesc">â€”</p>
+                  <div class="hero-metrics-row">
+                    <div class="mini-stat">
+                      <span>Model Confidence</span>
+                      <strong id="resultConfidence">0%</strong>
+                    </div>
+                    <div class="mini-stat">
+                      <span>Audio Duration</span>
+                      <strong id="resultDuration">0s</strong>
+                    </div>
+                    <div class="mini-stat">
+                      <span>Model</span>
+                      <strong id="resultModelName">â€”</strong>
+                    </div>
+                    <div class="mini-stat">
+                      <span>Feature Extraction</span>
+                      <strong id="resultFeatureStatus">Completed</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-chart-bar"></i> Seven-Class Probability Distribution</h3>
+                </div>
+                <div class="chart-wrap-tall">
+                  <canvas id="emotionProbChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="caveat-box">
+              <i class="fa-solid fa-circle-info"></i>
+              <span id="resultCaveat">
+                Model confidence reflects acoustic pattern similarity in the trained classifier, not certainty about a speaker's actual internal feelings.
+              </span>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-sliders"></i> Extracted Acoustic &amp; MFCC Feature Summary</h3>
+                <div class="btn-group">
+                  <button class="btn btn-secondary btn-sm" id="viewResultPlotsBtn">
+                    <i class="fa-solid fa-chart-area"></i> View MFCC Visualizations
+                  </button>
+                  <button class="btn btn-primary btn-sm" id="downloadResultPdfBtn">
+                    <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                  </button>
+                </div>
+              </div>
+              <div class="feature-stats-grid" id="featureStatsGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. MFCC VISUALIZATION -->
+        <section class="section" id="section-mfcc-visualization">
+          <div class="glass-card section-toolbar">
+            <div>
+              <h3><i class="fa-solid fa-chart-area"></i> Acoustic &amp; MFCC Visualizations</h3>
+              <p class="muted" id="vizSubtitle">Generated directly from the preprocessed speech signal using Matplotlib and Librosa.</p>
+            </div>
+            <span class="badge" id="vizAnalysisBadge">No active audio</span>
+          </div>
+
+          <div id="vizEmptyState" class="glass-card empty-state-card">
+            <i class="fa-solid fa-wave-square empty-icon"></i>
+            <h3>No Audio Visualizations Yet</h3>
+            <p class="muted">Analyze an audio clip to generate Waveform, MFCC Heatmap, Mel Spectrogram, Spectral Centroid, ZCR, RMS Energy, and Chroma STFT plots.</p>
+            <button class="btn btn-primary" data-jump="speech-analysis">Analyze Speech</button>
+          </div>
+
+          <div class="plots-grid hidden" id="plotsGrid"></div>
+        </section>
+
+        <!-- 5. ANALYSIS HISTORY -->
+        <section class="section" id="section-analysis-history">
+          <div class="glass-card">
+            <div class="card-header history-toolbar">
+              <h3><i class="fa-solid fa-database"></i> Speech Analysis History (SQLite)</h3>
+              <div class="history-controls">
+                <input type="text" id="historySearchInput" class="input-field" placeholder="Search filename or ID..." />
+                <select id="historyEmotionFilter" class="input-field">
+                  <option value="All">All Emotions</option>
+                  <option value="Happy">Happy</option>
+                  <option value="Sad">Sad</option>
+                  <option value="Angry">Angry</option>
+                  <option value="Neutral">Neutral</option>
+                  <option value="Fearful">Fearful</option>
+                  <option value="Disgust">Disgust</option>
+                  <option value="Surprised">Surprised</option>
+                </select>
+                <button type="button" class="btn btn-danger btn-sm" id="clearHistoryBtn">
+                  <i class="fa-solid fa-trash"></i> Clear History
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Filename</th>
+                    <th>Source</th>
+                    <th>Predicted Emotion</th>
+                    <th>Confidence</th>
+                    <th>Duration</th>
+                    <th>Model Version</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="9" class="empty-cell">Loading history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MODEL PERFORMANCE -->
+        <section class="section" id="section-model-performance">
+          <div id="perfNotTrainedCard" class="glass-card empty-state-card hidden">
+            <i class="fa-solid fa-robot empty-icon"></i>
+            <h3>Model training required â€“ Please configure the RAVDESS dataset.</h3>
+            <p class="muted">
+              No fabricated accuracy or mock metrics are displayed. Download the RAVDESS dataset from
+              <a href="https://zenodo.org/records/1188976" target="_blank" rel="noopener">zenodo.org/records/1188976</a>,
+              extract <code>Actor_01</code>â€“<code>Actor_24</code> into <code>emotion-ai/dataset/</code>, and run <code>python train_model.py</code>.
+            </p>
+          </div>
+
+          <div id="perfContentContainer" class="hidden">
+            <div class="kpi-grid">
+              <div class="glass-card kpi-card">
+                <div class="kpi-icon blue"><i class="fa-solid fa-bullseye"></i></div>
+                <div class="kpi-meta">
+                  <span class="kpi-label">Test Accuracy</span>
+                  <strong class="kpi-value" id="perfAccuracy">â€”</strong>
+                </div>
+              </div>
+              <div class="glass-card kpi-card">
+                <div class="kpi-icon purple"><i class="fa-solid fa-crosshairs"></i></div>
+                <div class="kpi-meta">
+                  <span class="kpi-label">Macro Precision</span>
+                  <strong class="kpi-value" id="perfPrecision">â€”</strong>
+                </div>
+              </div>
+              <div class="glass-card kpi-card">
+                <div class="kpi-icon pink"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                <div class="kpi-meta">
+                  <span class="kpi-label">Macro Recall</span>
+                  <strong class="kpi-value" id="perfRecall">â€”</strong>
+                </div>
+              </div>
+              <div class="glass-card kpi-card">
+                <div class="kpi-icon emerald"><i class="fa-solid fa-scale-balanced"></i></div>
+                <div class="kpi-meta">
+                  <span class="kpi-label">Macro F1-Score</span>
+                  <strong class="kpi-value" id="perfF1">â€”</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="overview-grid">
+              <div class="glass-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-chart-column"></i> Class-Wise Evaluation (7 Emotions)</h3>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="classPerfChart"></canvas>
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-table-cells"></i> Confusion Matrix</h3>
+                </div>
+                <div id="confusionMatrixContainer" class="cm-container"></div>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-file-lines"></i> Classification Report &amp; Training Metadata</h3>
+                <span class="badge" id="perfModelBadge">â€”</span>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Emotion Class</th>
+                      <th>Precision (%)</th>
+                      <th>Recall (%)</th>
+                      <th>F1-Score (%)</th>
+                      <th>Test Support</th>
+                    </tr>
+                  </thead>
+                  <tbody id="classReportBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. ABOUT PROJECT -->
+        <section class="section" id="section-about-project">
+          <div class="glass-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-diagram-project"></i> EMOTION AI â€“ Signal Processing &amp; ML Pipeline</h3>
+            </div>
+            <p class="about-lead">
+              EMOTION AI is an end-to-end Speech Emotion Recognition (SER) system that extracts Mel-Frequency Cepstral Coefficients (MFCC) and spectral-energy descriptors from human speech and classifies seven emotions using a genuinely trained Scikit-learn model.
+            </p>
+            <div class="pipeline-steps">
+              <div class="pipe-step">Audio Input</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">Preprocessing</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">Noise Handling</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">Framing &amp; Windowing</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">FFT</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">Mel Filter Bank</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">Log Transform</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">DCT (MFCC)</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step">ML Classifier</div><span class="pipe-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+              <div class="pipe-step pipe-final">Emotion Prediction</div>
+            </div>
+          </div>
+
+          <div class="about-grid">
+            <div class="glass-card">
+              <h3><i class="fa-solid fa-database"></i> Dataset &amp; 7-Class Scope</h3>
+              <p class="muted">
+                Trained on the <strong>RAVDESS</strong> dataset (Zenodo 1188976) using an actor-independent GroupShuffleSplit to prevent speaker leakage. Although RAVDESS includes a <em>Calm</em> category (code <code>02</code>), Calm samples are intentionally excluded so the classifier focuses strictly on the seven target emotions: <strong>Happy, Sad, Angry, Neutral, Fearful, Disgust, Surprised</strong>.
+              </p>
+            </div>
+            <div class="glass-card">
+              <h3><i class="fa-solid fa-layer-group"></i> Technology Stack</h3>
+              <ul class="tech-list">
+                <li><strong>Backend:</strong> Python 3, Flask REST API, SQLite, ReportLab PDF</li>
+                <li><strong>Audio &amp; AI:</strong> Librosa, NumPy, Pandas, Scikit-learn, SoundFile, SciPy, Joblib</li>
+                <li><strong>Frontend &amp; Charts:</strong> HTML5, CSS3, JavaScript, Chart.js, Matplotlib, MediaRecorder API</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="glass-card modal-box">
+      <h3>Clear Analysis History?</h3>
+      <p class="muted">This will permanently delete all saved SQLite analysis records and generated plot images.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelClearBtn">Cancel</button>
+        <button class="btn btn-danger" id="confirmClearBtn">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
+
